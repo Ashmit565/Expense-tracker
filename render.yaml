@@ -3,6 +3,7 @@ services:
     name: expense-tracker-api
     runtime: docker
     plan: free
+    region: singapore
     rootDir: backend
     envVars:
       - key: SPRING_DATASOURCE_URL
@@ -12,18 +13,10 @@ services:
       - key: DB_PASSWORD
         sync: false
       - key: JWT_SECRET
-        sync: false
-      - key: APP_FRONTEND_ORIGIN
-        sync: false
+        generateValue: true
       - key: SPRING_MAIL_HOST
         value: smtp-relay.brevo.com
       - key: SPRING_MAIL_PORT
         value: "2525"
       - key: SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED
         value: "true"
-      - key: SMTP_USERNAME
-        sync: false
-      - key: SMTP_PASSWORD
-        sync: false
-      - key: SMTP_FROM
-        sync: false
