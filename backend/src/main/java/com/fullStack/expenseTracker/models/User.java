@@ -44,6 +44,10 @@ public class User {
 
     private Date verificationCodeExpiryTime;
 
+    private String passwordResetCode;
+
+    private Date passwordResetExpiryTime;
+
     private boolean enabled;
 
     private String profileImgUrl;

@@ -1,13 +1,14 @@
 import {useRef, useState} from 'react';
 import '../../../assets/styles/register.css';
-import { useNavigate, useParams} from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {useForm} from 'react-hook-form';
 import AuthService from '../../../services/auth.service';
 
 function ForgotPasswordChangePassword() {
     const navigate = useNavigate();
     
-    const { email } = useParams(); 
+    const { email } = useParams();
+    const resetCode = useLocation().state?.code;
 
     const {register, handleSubmit, watch, formState} = useForm();
     const password = useRef({});
@@ -17,9 +18,13 @@ function ForgotPasswordChangePassword() {
     const [isLoading, setIsLoading] = useState(false);
 
 
+    if (!resetCode) {
+        return <Navigate to="/auth/forgetpassword/verifyEmail" replace />;
+    }
+
     const onSubmit = async (data) => {
         setIsLoading(true);     
-        await AuthService.resetPassword(email, data.password).then(
+        await AuthService.resetPassword(email, resetCode, data.password).then(
             (response) => {
                 console.log(response);
                 if (response.data.status === "SUCCESS"){

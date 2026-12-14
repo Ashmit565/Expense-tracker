@@ -1,4 +1,5 @@
 .user-panel {
+    --sidebar-width: clamp(235px, 22vw, 310px);
     background-color: var(--third);
     width: 100%;
     display: flex;
@@ -6,7 +7,9 @@
     position: relative;
 }
 .user-panel .user-content {
-    padding: 10.5vh 17px 20px 300px;
+    flex: 1;
+    min-width: 0;
+    padding: 0 17px 20px;
     height: 100vh;
     overflow-y: scroll;
 }
@@ -312,6 +315,6 @@ form select {
         font-size: 12px;
     }
     .user-panel .user-content {
-        padding: 11vh 17px 20px;
+        padding: 0 17px 20px;
     }
 } 

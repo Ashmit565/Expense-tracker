@@ -11,7 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = "${app.frontend-origin:http://localhost:3000}")
 @RestController
 @RequestMapping("/mywallet/budget")
 public class BudgetController {
@@ -20,14 +20,14 @@ public class BudgetController {
     private BudgetService budgetService;
 
     @PostMapping("/create")
-    @PreAuthorize("hasRole('ROLE_USER')")
+    @PreAuthorize("hasRole('ROLE_USER') and #budgetRequest.userId == principal.id")
     public ResponseEntity<ApiResponseDto<?>> createBudget(@RequestBody BudgetRequest budgetRequest)
             throws UserNotFoundException, UserServiceLogicException {
         return budgetService.createBudget(budgetRequest);
     }
 
     @GetMapping("/get")
-    @PreAuthorize("hasRole('ROLE_USER')")
+    @PreAuthorize("hasRole('ROLE_USER') and #userId == principal.id")
     public ResponseEntity<ApiResponseDto<?>> getBudgetByMonth(@Param("userId") long userId,
                                                               @Param("month") int month,
                                                               @Param("year") long year)

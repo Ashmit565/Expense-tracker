@@ -48,11 +48,13 @@ Configure `application.properties`
 ```properties
 spring.datasource.url=jdbc:mysql://localhost:3306/expensetracker
 spring.datasource.username=root
-spring.datasource.password=YOUR_PASSWORD
+spring.datasource.password=${DB_PASSWORD}
 
-spring.mail.username=YOUR_EMAIL
-spring.mail.password=YOUR_APP_PASSWORD
+spring.mail.username=${SMTP_USERNAME:}
+spring.mail.password=${SMTP_PASSWORD:}
 ```
+
+Set `DB_PASSWORD`, `JWT_SECRET` (a Base64-encoded secret), `SMTP_USERNAME`, and `SMTP_PASSWORD` in the backend environment.
 
 Run:
 
@@ -75,6 +77,8 @@ http://localhost:3000
 ```
 
 ---
+
+For a hosted setup, set `APP_FRONTEND_ORIGIN` on the backend to the frontend origin, and set `REACT_APP_API_BASE_URL` before building the frontend to the API URL ending in `/mywallet`.
 
 ## 📌 Modules
 

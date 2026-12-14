@@ -1,14 +1,14 @@
 .user-content .top {
     display: flex;
-    width: calc(100% - 280px);
+    width: auto;
+    margin-inline: -17px;
     padding: 15px;
     align-items: center;
     justify-content: space-between;
     border-bottom: 2px solid var(--hover);
     color: var(--text);
-    position: fixed;
+    position: sticky;
     top: 0;
-    left: 280px;
     background-color: var(--third);
     z-index: 1;
 }
@@ -55,9 +55,6 @@
        font-size: 20px;
     }
     .user-content .top  {
-        left: 0;
-        width: 100%;
-        justify-content: left;
-        background-color: aqua;
+        justify-content: flex-start;
     }
 }

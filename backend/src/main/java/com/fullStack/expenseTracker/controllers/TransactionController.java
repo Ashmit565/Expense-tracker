@@ -11,7 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = "${app.frontend-origin:http://localhost:3000}")
 @RestController
 @RequestMapping("/mywallet/transaction")
 public class TransactionController {
@@ -28,7 +28,7 @@ public class TransactionController {
     }
 
     @PostMapping("/new")
-    @PreAuthorize("hasRole('ROLE_USER')")
+    @PreAuthorize("hasRole('ROLE_USER') and principal.email.equalsIgnoreCase(#transactionRequestDto.userEmail)")
     public ResponseEntity<ApiResponseDto<?>> addTransaction(@RequestBody @Valid TransactionRequestDto transactionRequestDto)
             throws UserNotFoundException, CategoryNotFoundException, TransactionServiceLogicException {
 
@@ -36,7 +36,7 @@ public class TransactionController {
     }
 
     @GetMapping("/getByUser")
-    @PreAuthorize("hasRole('ROLE_USER')")
+    @PreAuthorize("hasRole('ROLE_USER') and principal.email.equalsIgnoreCase(#email)")
     public ResponseEntity<ApiResponseDto<?>> getTransactionsByUser(@Param("email") String email,
                                                                    @Param("pageNumber") int pageNumber,
                                                                    @Param("pageSize") int pageSize,
@@ -50,7 +50,7 @@ public class TransactionController {
     }
 
     @GetMapping("/getById")
-    @PreAuthorize("hasRole('ROLE_USER')")
+    @PreAuthorize("hasRole('ROLE_USER') and @recordAccess.ownsTransaction(#id, principal.id)")
     public ResponseEntity<ApiResponseDto<?>> getTransactionById(@Param("id") Long id)
             throws TransactionNotFoundException {
 
@@ -60,7 +60,7 @@ public class TransactionController {
 
 
     @PutMapping("/update")
-    @PreAuthorize("hasRole('ROLE_USER')")
+    @PreAuthorize("hasRole('ROLE_USER') and @recordAccess.ownsTransaction(#p0, principal.id) and principal.email.equalsIgnoreCase(#p1.userEmail)")
     public ResponseEntity<ApiResponseDto<?>> updateTransaction(@Param("transactionId") Long transactionId,
                                                                @RequestBody @Valid TransactionRequestDto transactionRequestDto)
             throws UserNotFoundException, CategoryNotFoundException, TransactionNotFoundException, TransactionServiceLogicException {
@@ -69,7 +69,7 @@ public class TransactionController {
     }
 
     @DeleteMapping("/delete")
-    @PreAuthorize("hasRole('ROLE_USER')")
+    @PreAuthorize("hasRole('ROLE_USER') and @recordAccess.ownsTransaction(#transactionId, principal.id)")
     public ResponseEntity<ApiResponseDto<?>> deleteTransaction(@Param("transactionId") Long transactionId)
             throws TransactionNotFoundException, TransactionServiceLogicException {
 

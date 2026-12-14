@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import java.io.UnsupportedEncodingException;
 
 @RestController
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = "${app.frontend-origin:http://localhost:3000}")
 @RequestMapping("/mywallet/auth")
 public class SignUpController {
     @Autowired

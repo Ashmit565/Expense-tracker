@@ -18,6 +18,8 @@ public class ResetPasswordRequestDto {
 
     private String currentPassword;
 
+    private String resetCode;
+
     @NotBlank(message = "New password is required!")
     @Size(min = 8, message = "New password must have atleast 8 characters!")
     @Size(max= 20, message = "New password can have have atmost 20 characters!")

@@ -6,9 +6,7 @@ import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.Set;
 
 @Data
 @AllArgsConstructor
@@ -27,14 +25,4 @@ public class SignUpRequestDto {
     @Size(min = 8, message = "Password must have atleast 8 characters!")
     @Size(max = 20, message = "Password can have have atmost 20 characters!")
     private String password;
-
-    private Set<String> roles;
-
-    @Autowired
-    public SignUpRequestDto(String userName, String email, String password) {
-        this.userName = userName;
-        this.email = email;
-        this.password = password;
-        this.roles = null;
-    }
 }

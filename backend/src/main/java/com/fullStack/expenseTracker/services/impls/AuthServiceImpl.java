@@ -6,7 +6,6 @@ import com.fullStack.expenseTracker.dto.requests.ResetPasswordRequestDto;
 import com.fullStack.expenseTracker.dto.requests.SignUpRequestDto;
 import com.fullStack.expenseTracker.exceptions.*;
 import com.fullStack.expenseTracker.factories.RoleFactory;
-import com.fullStack.expenseTracker.models.Role;
 import com.fullStack.expenseTracker.models.User;
 import com.fullStack.expenseTracker.repository.UserRepository;
 import com.fullStack.expenseTracker.services.AuthService;
@@ -19,10 +18,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
-import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 @Component
 @Slf4j
@@ -47,19 +47,29 @@ public class AuthServiceImpl implements AuthService {
     private long EXPIRY_PERIOD;
 
     @Override
+    @Transactional(rollbackFor = UserServiceLogicException.class)
     public ResponseEntity<ApiResponseDto<?>> save(SignUpRequestDto signUpRequestDto)
             throws UserAlreadyExistsException, UserServiceLogicException {
-        if (userService.existsByUsername(signUpRequestDto.getUserName())) {
+        User existing = userRepository.findByEmail(signUpRequestDto.getEmail()).orElse(null);
+        boolean pendingRetry = existing != null && !existing.isEnabled()
+                && existing.getVerificationCode() != null
+                && existing.getUsername().equalsIgnoreCase(signUpRequestDto.getUserName())
+                && passwordEncoder.matches(signUpRequestDto.getPassword(), existing.getPassword());
+
+        if (!pendingRetry && userService.existsByUsername(signUpRequestDto.getUserName())) {
             throw new UserAlreadyExistsException("Registration Failed: username is already taken!");
         }
-        if (userService.existsByEmail(signUpRequestDto.getEmail())) {
+        if (!pendingRetry && existing != null) {
             throw new UserAlreadyExistsException("Registration Failed: email is already taken!");
         }
 
         try {
-            User user = createUser(signUpRequestDto);
-
-            userRepository.save(user);
+            User user = pendingRetry ? existing : createUser(signUpRequestDto);
+            if (pendingRetry) {
+                user.setVerificationCode(generateVerificationCode());
+                user.setVerificationCodeExpiryTime(calculateCodeExpirationTime());
+            }
+            userRepository.saveAndFlush(user);
             notificationService.sendUserRegistrationVerificationEmail(user);
 
             return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponseDto<>(
@@ -122,91 +132,77 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public ResponseEntity<ApiResponseDto<?>> verifyEmailAndSendForgotPasswordVerificationEmail(String email) throws UserServiceLogicException, UserNotFoundException {
-        if (userService.existsByEmail(email)) {
+    @Transactional(rollbackFor = UserServiceLogicException.class)
+    public ResponseEntity<ApiResponseDto<?>> verifyEmailAndSendForgotPasswordVerificationEmail(String email)
+            throws UserServiceLogicException {
+        User user = userRepository.lockByEmail(email).filter(User::isEnabled).orElse(null);
+        if (user != null) {
+            user.setPasswordResetCode(UUID.randomUUID().toString());
+            user.setPasswordResetExpiryTime(new Date(System.currentTimeMillis() + 15 * 60_000L));
             try {
-                User user = userService.findByEmail(email);
-                user.setVerificationCode(generateVerificationCode());
-                user.setVerificationCodeExpiryTime(calculateCodeExpirationTime());
-                userRepository.save(user);
-
                 notificationService.sendForgotPasswordVerificationEmail(user);
-                return ResponseEntity.status(HttpStatus.ACCEPTED).body(new ApiResponseDto<>(
-                        ApiResponseStatus.SUCCESS,
-                        HttpStatus.ACCEPTED,
-                        "Verification successful: Email sent successfully!"
-                ));
             } catch (Exception e) {
-                log.error("Reset password email verification failed: {}", e.getMessage());
-                throw new UserServiceLogicException("Verification failed: Something went wrong!");
+                log.error("Could not send password reset email", e);
+                throw new UserServiceLogicException("Could not send a password reset email. Try again later.");
             }
         }
-
-        throw new UserNotFoundException("Verification failed: User not found with email " + email + "!");
-
+        return ResponseEntity.accepted().body(new ApiResponseDto<>(
+                ApiResponseStatus.SUCCESS, HttpStatus.ACCEPTED,
+                "If an active account exists, a password reset code has been sent."));
     }
 
     @Override
-    public ResponseEntity<ApiResponseDto<?>> verifyForgotPasswordVerification(String code) throws UserVerificationFailedException, UserServiceLogicException {
-        User user = userRepository.findByVerificationCode(code);
-
-        if (user == null) {
-            throw new UserVerificationFailedException("Verification failed: invalid verification code!");
+    public ResponseEntity<ApiResponseDto<?>> verifyForgotPasswordVerification(String email, String code)
+            throws UserVerificationFailedException {
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (!validResetCode(user, code)) {
+            throw new UserVerificationFailedException("The reset code is invalid or expired.");
         }
-
-        long currentTimeInMs = System.currentTimeMillis();
-        long codeExpiryTimeInMillis = user.getVerificationCodeExpiryTime().getTime();
-
-        if (currentTimeInMs > codeExpiryTimeInMillis) {
-            throw new UserVerificationFailedException("Verification failed: expired verification code!");
-        }
-
-        try {
-
-            user.setVerificationCode(null);
-            user.setVerificationCodeExpiryTime(null);
-            userRepository.save(user);
-
-            return ResponseEntity.status(HttpStatus.ACCEPTED).body(new ApiResponseDto<>(
-                    ApiResponseStatus.SUCCESS, HttpStatus.ACCEPTED, "Verification successful: User account has been verified!"
-            ));
-        }catch(Exception e) {
-            log.error("Reset password verification failed: {}", e.getMessage());
-            throw new UserServiceLogicException("Verification failed: Something went wrong!" + e.getMessage());
-        }
+        return ResponseEntity.accepted().body(new ApiResponseDto<>(
+                ApiResponseStatus.SUCCESS, HttpStatus.ACCEPTED, "Password reset code verified."));
     }
 
     @Override
-    public ResponseEntity<ApiResponseDto<?>> resetPassword(ResetPasswordRequestDto resetPasswordDto) throws UserNotFoundException, UserServiceLogicException {
-        if (userService.existsByEmail(resetPasswordDto.getEmail())) {
-            try {
-                User user = userService.findByEmail(resetPasswordDto.getEmail());
-
-                if (!resetPasswordDto.getCurrentPassword().isEmpty()) {
-                    if (!passwordEncoder.matches(resetPasswordDto.getCurrentPassword(), user.getPassword())) {
-                        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ApiResponseDto<>(
-                                ApiResponseStatus.FAILED,
-                                HttpStatus.BAD_REQUEST,
-                                "Reset password not successful: current password is incorrect!!"
-                        ));
-                    }
-                }
-                user.setPassword(passwordEncoder.encode(resetPasswordDto.getNewPassword()));
-
-                userRepository.save(user);
-
-                return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponseDto<>(
-                        ApiResponseStatus.SUCCESS,
-                        HttpStatus.CREATED,
-                        "Reset successful: Password has been successfully reset!"
-                ));
-            } catch (Exception e) {
-                log.error("Resetting password failed: {}", e.getMessage());
-                throw new UserServiceLogicException("Failed to reset your password: Try again later!");
-            }
+    @Transactional
+    public ResponseEntity<ApiResponseDto<?>> resetPassword(ResetPasswordRequestDto request) {
+        User user = userRepository.lockByEmail(request.getEmail()).orElse(null);
+        if (!validResetCode(user, request.getResetCode())) {
+            return passwordError("The reset code is invalid or expired.");
         }
+        return updatePassword(user, request.getNewPassword());
+    }
 
-        throw new UserNotFoundException("User not found with email " + resetPasswordDto.getEmail());
+    @Override
+    @Transactional
+    public ResponseEntity<ApiResponseDto<?>> changePassword(ResetPasswordRequestDto request, String email)
+            throws UserNotFoundException {
+        User user = userRepository.lockByEmail(email).filter(User::isEnabled)
+                .orElseThrow(() -> new UserNotFoundException("Active account not found."));
+        String currentPassword = request.getCurrentPassword();
+        if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword())) {
+            return passwordError("The current password is incorrect.");
+        }
+        return updatePassword(user, request.getNewPassword());
+    }
+
+    private boolean validResetCode(User user, String code) {
+        return user != null && user.isEnabled() && code != null
+                && code.equals(user.getPasswordResetCode())
+                && user.getPasswordResetExpiryTime() != null
+                && user.getPasswordResetExpiryTime().after(new Date());
+    }
+
+    private ResponseEntity<ApiResponseDto<?>> passwordError(String message) {
+        return ResponseEntity.badRequest().body(new ApiResponseDto<>(
+                ApiResponseStatus.FAILED, HttpStatus.BAD_REQUEST, message));
+    }
+
+    private ResponseEntity<ApiResponseDto<?>> updatePassword(User user, String newPassword) {
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setPasswordResetCode(null);
+        user.setPasswordResetExpiryTime(null);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponseDto<>(
+                ApiResponseStatus.SUCCESS, HttpStatus.CREATED, "Password updated."));
     }
 
     private User createUser(SignUpRequestDto signUpRequestDto) throws RoleNotFoundException {
@@ -217,7 +213,7 @@ public class AuthServiceImpl implements AuthService {
                 generateVerificationCode(),
                 calculateCodeExpirationTime(),
                 false,
-                determineRoles(signUpRequestDto.getRoles())
+                Set.of(roleFactory.getInstance("user"))
         );
     }
 
@@ -229,20 +225,5 @@ public class AuthServiceImpl implements AuthService {
         long currentTimeInMs = System.currentTimeMillis();
         return new Date(currentTimeInMs + EXPIRY_PERIOD);
     }
-
-    private Set<Role> determineRoles(Set<String> strRoles) throws RoleNotFoundException {
-        Set<Role> roles = new HashSet<>();
-
-        if (strRoles == null) {
-            roles.add(roleFactory.getInstance("user"));
-        } else {
-            for (String role : strRoles) {
-                roles.add(roleFactory.getInstance(role));
-            }
-        }
-        return roles;
-    }
-
-
 
 }

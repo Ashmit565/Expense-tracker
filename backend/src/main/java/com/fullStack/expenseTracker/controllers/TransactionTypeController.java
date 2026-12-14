@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = "${app.frontend-origin:http://localhost:3000}")
 @RestController
 @RequestMapping("/mywallet/transactiontype")
 public class TransactionTypeController {

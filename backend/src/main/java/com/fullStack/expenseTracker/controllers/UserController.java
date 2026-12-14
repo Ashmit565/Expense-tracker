@@ -8,6 +8,8 @@ import com.fullStack.expenseTracker.exceptions.RoleNotFoundException;
 import com.fullStack.expenseTracker.exceptions.UserNotFoundException;
 import com.fullStack.expenseTracker.exceptions.UserServiceLogicException;
 import jakarta.validation.Valid;
+import com.fullStack.expenseTracker.security.UserDetailsImpl;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.repository.query.Param;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = "${app.frontend-origin:http://localhost:3000}")
 @RestController
 @RequestMapping("/mywallet/user")
 public class UserController {
@@ -53,27 +55,28 @@ public class UserController {
 
     @PostMapping("/settings/changePassword")
     @PreAuthorize("hasRole('ROLE_USER') or hasRole('ROLE_ADMIN')")
-    public ResponseEntity<ApiResponseDto<?>> changePassword(@RequestBody @Valid ResetPasswordRequestDto resetPasswordRequestDto)
+    public ResponseEntity<ApiResponseDto<?>> changePassword(@RequestBody @Valid ResetPasswordRequestDto resetPasswordRequestDto,
+                                                       @AuthenticationPrincipal UserDetailsImpl principal)
             throws UserNotFoundException, UserServiceLogicException {
-        return authService.resetPassword(resetPasswordRequestDto);
+        return authService.changePassword(resetPasswordRequestDto, principal.getEmail());
     }
 
     @PostMapping("/settings/profileImg")
-    @PreAuthorize("hasRole('ROLE_USER') or hasRole('ROLE_ADMIN')")
+    @PreAuthorize("(hasRole('ROLE_USER') or hasRole('ROLE_ADMIN')) and principal.email.equalsIgnoreCase(#email)")
     public ResponseEntity<ApiResponseDto<?>> uploadProfileImg(@RequestParam("email") String email, @RequestParam("file") @Valid MultipartFile file)
             throws UserNotFoundException, UserServiceLogicException {
         return userService.uploadProfileImg(email, file);
     }
 
     @GetMapping("/settings/profileImg")
-    @PreAuthorize("hasRole('ROLE_USER') or hasRole('ROLE_ADMIN')")
+    @PreAuthorize("(hasRole('ROLE_USER') or hasRole('ROLE_ADMIN')) and principal.email.equalsIgnoreCase(#email)")
     public ResponseEntity<ApiResponseDto<?>> getProfileImg(@RequestParam("email") String email)
             throws UserNotFoundException, UserServiceLogicException, IOException {
         return userService.getProfileImg(email);
     }
 
     @DeleteMapping("/settings/profileImg")
-    @PreAuthorize("hasRole('ROLE_USER') or hasRole('ROLE_ADMIN')")
+    @PreAuthorize("(hasRole('ROLE_USER') or hasRole('ROLE_ADMIN')) and principal.email.equalsIgnoreCase(#email)")
     public ResponseEntity<ApiResponseDto<?>> deleteProfileImg(@RequestParam("email") String email)
             throws UserNotFoundException, UserServiceLogicException, IOException {
         return userService.deleteProfileImg(email);

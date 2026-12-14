@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = "${app.frontend-origin:http://localhost:3000}")
 @RestController
 @RequestMapping("/mywallet/report")
 public class ReportController {
@@ -21,7 +21,7 @@ public class ReportController {
 
 
     @GetMapping("/getTotalIncomeOrExpense")
-    @PreAuthorize(("hasRole('ROLE_USER')"))
+    @PreAuthorize("hasRole('ROLE_USER') and #userId == principal.id")
     public ResponseEntity<ApiResponseDto<?>> getTotalIncomeOrExpense(@Param("userId") Long userId,
                                                                      @Param("transactionTypeId") int transactionTypeId,
                                                                      @Param("month") int month,
@@ -30,7 +30,7 @@ public class ReportController {
     }
 
     @GetMapping("/getTotalNoOfTransactions")
-    @PreAuthorize(("hasRole('ROLE_USER')"))
+    @PreAuthorize("hasRole('ROLE_USER') and #userId == principal.id")
     public ResponseEntity<ApiResponseDto<?>> getTotalNoOfTransactions(@Param("userId") Long userId,
                                                                       @Param("month") int month,
                                                                       @Param("year") int year) {
@@ -38,7 +38,7 @@ public class ReportController {
     }
 
     @GetMapping("/getTotalByCategory")
-    @PreAuthorize(("hasRole('ROLE_USER')"))
+    @PreAuthorize("hasRole('ROLE_USER') and principal.email.equalsIgnoreCase(#email)")
     public ResponseEntity<ApiResponseDto<?>> getTotalByCategory(@Param("email") String email,
                                                                 @Param("categoryId") int categoryId,
                                                                 @Param("month") int month,
@@ -47,7 +47,7 @@ public class ReportController {
     }
 
     @GetMapping("/getMonthlySummaryByUser")
-    @PreAuthorize(("hasRole('ROLE_USER')"))
+    @PreAuthorize("hasRole('ROLE_USER') and principal.email.equalsIgnoreCase(#email)")
     public ResponseEntity<ApiResponseDto<?>> getMonthlySummaryByUser(@Param("email") String email) {
         return reportService.getMonthlySummaryByUser(email);
     }

@@ -1,16 +1,24 @@
 .user-panel .side-bar {
-    min-width: 280px;
-    max-width: 100%;
-    transition: 0.5s;
+    flex: 0 0 var(--sidebar-width);
+    width: var(--sidebar-width);
+    min-width: 0;
+    overflow-y: auto;
     border-right: 2px solid var(--hover);
-    position: fixed;
-    top: 0; left: 0;
     z-index: 2;
     background-color: var(--third);
-    min-height: 100vh;
+    height: 100dvh;
 }
-.user-panel .user-content {
-    width: 100%;
+.user-panel .side-bar .logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: clamp(20px, 2vw, 28px);
+    line-height: 1.15;
+}
+.user-panel .side-bar .logo span {
+    flex: 0 0 32px;
+    height: 32px;
+    margin: 0;
 }
 .user-panel .side-bar ul {
     list-style-type: none;
@@ -55,20 +63,32 @@
     .user-panel .side-bar {
         position: fixed;
         width: 100%;
-        height: 100vh;
+        height: 100dvh;
         left: -100%;
+        top: 0;
+        overflow: visible;
+        visibility: hidden;
         background-color: var(--third);
     }
     .user-panel .side-bar.open {
         left: 0;
+        overflow-y: auto;
+        visibility: visible;
     }
     .mobile {
         display: inline;
     }
     .menu {
         position: absolute;
-        left: calc(100% + 20px);
-        top: 18px;
+        left: calc(100% + 12px);
+        visibility: visible;
+        top: 8px;
+        z-index: 3;
+    }
+    .side-bar .mobile {
+        width: 36px;
+        height: 36px;
+        padding: 0;
     }
     .user-panel .side-bar.open .menu {
         display: none;

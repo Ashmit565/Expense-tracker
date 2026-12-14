@@ -8,5 +8,8 @@ import java.util.List;
 
 @Repository
 public interface SavedTransactionRepository extends JpaRepository<SavedTransaction, Long> {
+
+    boolean existsByPlanIdAndUserId(long planId, long userId);
+
     List<SavedTransaction> findByUserIdOrderByUpcomingDateAsc(long userId);
 }

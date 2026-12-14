@@ -23,8 +23,8 @@ function Sidebar({ activeNavId }) {
         <div className={(isSideBarOpen) ? "side-bar open" : "side-bar"}>
             <div style={{ padding: '15px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Logo/>
-                <span onClick={() => setIsSideBarOpen(false)} className='mobile'><i className="fa fa-times" aria-hidden='true'></i></span>
-                <span onClick={() => setIsSideBarOpen(true)} className='mobile menu'><i className="fa fa-bars" aria-hidden='true'></i></span>
+                <button type='button' aria-label='Close navigation' onClick={() => setIsSideBarOpen(false)} className='mobile'><i className="fa fa-times" aria-hidden='true'></i></button>
+                <button type='button' aria-label='Open navigation' onClick={() => setIsSideBarOpen(true)} className='mobile menu'><i className="fa fa-bars" aria-hidden='true'></i></button>
             </div>
 
             <ul>
@@ -33,7 +33,7 @@ function Sidebar({ activeNavId }) {
                         .filter(link => AuthService.getCurrentUser() && AuthService.getCurrentUser().roles.includes(link.role))
                         .map((link) => {
                             return (
-                                <Link key={link.id} className='nav-link' to={link.to}>
+                                <Link key={link.id} className='nav-link' to={link.to} onClick={() => setIsSideBarOpen(false)}>
                                     <li
                                         className={activeNavId === link.id ? "active" : ""}
                                     >

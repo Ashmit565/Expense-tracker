@@ -53,12 +53,8 @@ const forgotPasswordVerifyEmail = async (email) => {
   })
 }
 
-const forgotPasswordverifyCode = async (code) => {
-  return await axios.get(API_BASE_URL + "/auth/forgotPassword/verifyCode", {
-      params: {
-          code: code
-      }
-  })
+const forgotPasswordverifyCode = async (email, code) => {
+  return await axios.post(API_BASE_URL + "/auth/forgotPassword/verifyCode", { email, code });
 }
 
 const resendResetPasswordVerificationCode = async(email) => {
@@ -69,10 +65,10 @@ const resendResetPasswordVerificationCode = async(email) => {
   })
 }
 
-const resetPassword = async (email, password) => {
+const resetPassword = async (email, resetCode, password) => {
   return await axios.post(API_BASE_URL + '/auth/forgotPassword/resetPassword', {
       email: email, 
-      currentPassword: "",
+      resetCode,
       newPassword: password
   })
 }

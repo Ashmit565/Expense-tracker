@@ -20,9 +20,11 @@ public interface AuthService {
 
     ResponseEntity<ApiResponseDto<?>> verifyEmailAndSendForgotPasswordVerificationEmail(String email) throws UserServiceLogicException, UserNotFoundException;
 
-    ResponseEntity<ApiResponseDto<?>> verifyForgotPasswordVerification(String code) throws UserVerificationFailedException, UserServiceLogicException;
+    ResponseEntity<ApiResponseDto<?>> verifyForgotPasswordVerification(String email, String code) throws UserVerificationFailedException, UserServiceLogicException;
 
     ResponseEntity<ApiResponseDto<?>> verifyRegistrationVerification(String code) throws UserVerificationFailedException;
+
+    ResponseEntity<ApiResponseDto<?>> changePassword(ResetPasswordRequestDto request, String email) throws UserNotFoundException;
 
     ResponseEntity<ApiResponseDto<?>> resetPassword(ResetPasswordRequestDto resetPasswordDto) throws UserNotFoundException, UserServiceLogicException;
 

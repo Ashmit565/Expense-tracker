@@ -17,12 +17,13 @@ function ForgotPasswordCodeVerification() {
 
     const onSubmit = async (data) => {
         setIsLoading(true)        
-        const response = await AuthService.forgotPasswordverifyCode(data.code).then(
+        const code = data.code.trim();
+        await AuthService.forgotPasswordverifyCode(email, code).then(
             (response) => {
                 console.log(response.data.message);
                 if (response.data.status === 'SUCCESS') {
                     setResponseError("")
-                    navigate(`/auth/forgotPassword/resetPassword/${email}`);
+                    navigate(`/auth/forgotPassword/resetPassword/${email}`, { state: { code } });
                 } else {
                     setResponseError('Verification failed: Something went wrong!');
                 }

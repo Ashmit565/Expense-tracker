@@ -13,7 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = "${app.frontend-origin:http://localhost:3000}")
 @RequestMapping("/mywallet/auth/forgotPassword")
 public class ForgotPasswordController {
 
@@ -26,11 +26,13 @@ public class ForgotPasswordController {
         return authService.verifyEmailAndSendForgotPasswordVerificationEmail(email);
     }
 
-    @GetMapping("/verifyCode")
-    public ResponseEntity<ApiResponseDto<?>> verifyCode(@Param("code") String code)
+    @PostMapping("/verifyCode")
+    public ResponseEntity<ApiResponseDto<?>> verifyCode(@RequestBody ResetCodeRequest request)
             throws UserVerificationFailedException, UserServiceLogicException {
-        return authService.verifyForgotPasswordVerification(code);
+        return authService.verifyForgotPasswordVerification(request.email(), request.code());
     }
+
+    public record ResetCodeRequest(String email, String code) {}
 
     @PostMapping("/resetPassword")
     public ResponseEntity<ApiResponseDto<?>> resetPassword(@RequestBody @Valid ResetPasswordRequestDto resetPasswordDto)

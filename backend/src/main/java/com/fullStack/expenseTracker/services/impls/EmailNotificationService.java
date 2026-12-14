@@ -17,7 +17,7 @@ public class EmailNotificationService implements NotificationService {
     @Autowired
     private JavaMailSender javaMailSender;
 
-    @Value("${spring.mail.username}")
+    @Value("${SMTP_FROM:${spring.mail.username}}")
     private String fromMail;
 
     @Override
@@ -54,7 +54,7 @@ public class EmailNotificationService implements NotificationService {
         String subject = "Forgot password - Please verify your Account";
         String content = "Dear " + user.getUsername() + ",<br><br>"
                 + "<p>To change your password, enter the verification code in your device.</p><br>"
-                + "<p>verification code: <strong>" + user.getVerificationCode() + "</strong></p><br>"
+                + "<p>verification code: <strong>" + user.getPasswordResetCode() + "</strong></p><br>"
                 + "<p><strong>Please note that the above verification code will be expired within 15 minutes.</strong></p>"
                 + "<br>Thank you,<br>"
                 + "Your company name.";
